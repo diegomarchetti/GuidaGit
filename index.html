@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Git Quick Guide — by Diego</title>
+  <link rel="stylesheet" href="style.css" />
+  <meta name="description" content="Guida rapida e pratica a Git e GitHub: setup, workflow, branching, revert/reset, stash, tag e .gitignore per Python." />
+</head>
+<body>
+  <header class="site-header">
+    <h1>Git Quick Guide</h1>
+    <p>Setup, workflow quotidiano, branching, ripristini, stash, tag e .gitignore per Python</p>
+  </header>
+
+  <nav class="toc card">
+    <h2>Indice</h2>
+    <ol>
+      <li><a href="#p1">1) Concetti chiave</a></li>
+      <li><a href="#p2">2) Setup iniziale (globale) + verifica</a></li>
+      <li><a href="#p3">3) Nuovo repo locale + primo push su GitHub</a></li>
+      <li><a href="#p4">4) Workflow quotidiano (add → commit → push)</a></li>
+      <li><a href="#p5">5) Branching leggero (feature branch)</a></li>
+      <li><a href="#p6">6) Tornare a versioni precedenti</a></li>
+      <li><a href="#p7">7) Mettere da parte i cambi (stash)</a></li>
+      <li><a href="#p8">8) Android Studio: mapping UI ↔ Git (opz.)</a></li>
+      <li><a href="#p9">9) VS Code: mapping UI ↔ Git</a></li>
+      <li><a href="#p10">10) .gitignore per Python</a></li>
+      <li><a href="#p11">11) Taggare le versioni</a></li>
+      <li><a href="#p12">12) Conflitti & merge/rebase</a></li>
+      <li><a href="#p13">13) Esempio completo (progetto Python)</a></li>
+      <li><a href="#p14">14) Best practice</a></li>
+      <li><a href="#p15">15) Cheatsheet lampo</a></li>
+      <li><a href="#extra">Extra) Verifica rapida PATH/Git</a></li>
+    </ol>
+  </nav>
+
+  <main class="content">
+    <!-- 1 -->
+    <section id="p1" class="card">
+      <h2>1) Concetti chiave</h2>
+      <ul>
+        <li><strong>Repository</strong>: cartella tracciata da Git.</li>
+        <li><strong>Commit</strong>: “foto” dei file con messaggio.</li>
+        <li><strong>Stage</strong>: area intermedia prima del commit.</li>
+        <li><strong>Branch</strong>: linea di sviluppo (es. <code>main</code>).</li>
+        <li><strong>Remote</strong>: copia su GitHub (di solito <code>origin</code>).</li>
+        <li><strong>Push</strong>: invia commit locali al remote.</li>
+        <li><strong>Pull</strong>: scarica e unisce (fetch + merge).</li>
+        <li><strong>Fetch</strong>: scarica senza unire.</li>
+        <li><strong>Merge</strong>: unisce rami, mantiene storia.</li>
+        <li><strong>Rebase</strong>: riscrive base commit (storia lineare).</li>
+        <li><strong>Tag</strong>: etichette immutabili per release (es. <code>v1.0.0</code>).</li>
+        <li><strong>.gitignore</strong>: file/dir da non tracciare.</li>
+      </ul>
+    </section>
+
+    <!-- 2 -->
+    <section id="p2" class="card">
+      <h2>2) Setup iniziale (globale) + verifica</h2>
+      <details open>
+        <summary>Impostazione iniziale (una volta sola)</summary>
+        <pre><code class="shell">git config --global user.name  "Diego Marchetti"
+git config --global user.email "tu@esempio.it"
+git config --global init.defaultBranch main
+git config --global core.autocrlf true
+git config --global color.ui auto
+git config --global core.editor "code --wait"</code></pre>
+      </details>
+      <details>
+        <summary>Verificare la configurazione globale</summary>
+        <pre><code class="shell">git config --global --list
+git config --global --get user.name
+git config --global --get user.email
+git config --global --get init.defaultBranch
+git config --global --get core.autocrlf
+git config --global --get core.editor</code></pre>
+      </details>
+      <details>
+        <summary>(Opz.) Setup SSH e test</summary>
+        <pre><code class="shell">ssh-keygen -t ed25519 -C "tu@esempio.it"
+# poi copia la chiave pubblica su GitHub → Settings → SSH keys
+type $env:USERPROFILE\.ssh\id_ed25519.pub  # (PowerShell)
+ssh -T git@github.com</code></pre>
+      </details>
+    </section>
+
+    <!-- 3 -->
+    <section id="p3" class="card">
+      <h2>3) Nuovo repo locale + primo push su GitHub</h2>
+      <details open>
+        <summary>A) Crea cartella + venv + file base</summary>
+        <pre><code class="shell">cd ~
+mkdir MyProject
+cd MyProject
+
+python -m venv .venv
+. .\.venv\Scripts\Activate.ps1  # PowerShell
+
+ni README.md -Value "# MyProject`n"
+@"
+.venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+.mypy_cache/
+pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# VS Code
+.vscode/
+"@ | Set-Content .gitignore
+
+@"
+def main():
+    print("Hello, Diego!")
+
+if __name__ == "__main__":
+    main()
+"@ | Set-Content main.py</code></pre>
+      </details>
+      <details>
+        <summary>B) Inizializza Git e primo commit</summary>
+        <pre><code class="shell">git init
+git add .
+git commit -m "chore: bootstrap progetto (venv, .gitignore, main.py)"</code></pre>
+      </details>
+      <details>
+        <summary>C) Crea repo su GitHub e collega il remote</summary>
+        <pre><code class="shell">git branch -M main
+git remote add origin https://github.com/&lt;tuo-utente&gt;/MyProject.git
+# (oppure SSH) git remote add origin git@github.com:&lt;tuo-utente&gt;/MyProject.git
+git push -u origin main</code></pre>
+      </details>
+    </section>
+
+    <!-- 4 -->
+    <section id="p4" class="card">
+      <h2>4) Workflow quotidiano (add → commit → push)</h2>
+      <details open>
+        <summary>Routine tipica</summary>
+        <pre><code class="shell">git pull
+git status
+git add main.py         # oppure: git add .
+git commit -m "feat: messaggio chiaro e conciso"
+git push</code></pre>
+      </details>
+      <p>Regola d’oro: <strong>commit piccoli e frequenti</strong>, poi <strong>push</strong> per allineare GitHub.</p>
+    </section>
+
+    <!-- 5 -->
+    <section id="p5" class="card">
+      <h2>5) Branching leggero (feature branch)</h2>
+      <details open>
+        <summary>Apri una feature e pubblicala</summary>
+        <pre><code class="shell">git checkout main
+git pull
+git checkout -b feat/bolla-inerzia
+
+# ...modifiche...
+git add .
+git commit -m "feat: aggiunge inerzia alla bolla"
+git push -u origin feat/bolla-inerzia</code></pre>
+      </details>
+      <details>
+        <summary>Completa la feature</summary>
+        <pre><code class="shell"># su GitHub: apri Pull Request → Merge
+git checkout main
+git pull
+git branch -d feat/bolla-inerzia</code></pre>
+      </details>
+      <details>
+        <summary>Merge vs Rebase (solo se ti serve)</summary>
+        <pre><code class="shell"># Merge (sicuro): mantiene la storia
+git merge origin/main
+
+# Rebase (storia lineare, su branch personali)
+git fetch
+git rebase origin/main
+# in caso di conflitti: risolvi → git add &lt;file&gt; → git rebase --continue
+git push --force-with-lease</code></pre>
+      </details>
+    </section>
+
+    <!-- 6 -->
+    <section id="p6" class="card">
+      <h2>6) Tornare a versioni precedenti</h2>
+      <details open>
+        <summary>Vedi la storia</summary>
+        <pre><code class="shell">git log --oneline --graph --decorate --all</code></pre>
+      </details>
+      <details>
+        <summary>Opzione 1 — Revert (sicuro)</summary>
+        <pre><code class="shell">git revert &lt;commit-id&gt;
+git push</code></pre>
+        <p>Crea un nuovo commit che annulla il commit indicato (ideale se hai già pushato).</p>
+      </details>
+      <details>
+        <summary>Opzione 2 — Ripristina solo un file</summary>
+        <pre><code class="shell">git checkout &lt;commit-id-buono&gt; -- main.py
+git commit -m "revert: ripristina main.py da &lt;id&gt;"
+git push</code></pre>
+      </details>
+      <details>
+        <summary>Opzione 3 — Reset (taglio netto, attenzione)</summary>
+        <pre><code class="shell">git reset --hard &lt;commit-id-buono&gt;
+git push --force-with-lease</code></pre>
+        <p>Riscrive la storia: ok su branch personali/non condivisi.</p>
+      </details>
+    </section>
+
+    <!-- 7 -->
+    <section id="p7" class="card">
+      <h2>7) Mettere da parte i cambi (stash)</h2>
+      <pre><code class="shell">git stash
+git pull
+git stash pop</code></pre>
+    </section>
+
+    <!-- 8 -->
+    <section id="p8" class="card">
+      <h2>8) Android Studio: mapping UI ↔ Git (opzionale)</h2>
+      <ul>
+        <li><strong>Commit</strong>: icona Commit (in basso) → seleziona file → messaggio → Commit.</li>
+        <li><strong>Push</strong>: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> o VCS → Git → Push.</li>
+        <li><strong>Pull/Fetch</strong>: VCS → Git → Pull / Fetch.</li>
+        <li><strong>Branches</strong>: status bar → Git → New Branch / Checkout.</li>
+        <li><strong>Path Git</strong>: Settings → Version Control → Git → “Path to Git”.</li>
+      </ul>
+    </section>
+
+    <!-- 9 -->
+    <section id="p9" class="card">
+      <h2>9) VS Code: mapping UI ↔ Git</h2>
+      <ul>
+        <li><strong>Initialize/Commit</strong>: pannello Source Control → messaggio → Commit.</li>
+        <li><strong>Push/Pull</strong>: frecce su/giù nella status bar o “Sync Changes”.</li>
+        <li><strong>Branches</strong>: status bar → branch → Create/Switch.</li>
+      </ul>
+    </section>
+
+    <!-- 10 -->
+    <section id="p10" class="card">
+      <h2>10) .gitignore per Python (consigliato)</h2>
+      <details open>
+        <summary>Blocchi consigliati</summary>
+        <pre><code class="ini"># Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+.mypy_cache/
+pytest_cache/
+
+# Build / dist
+build/
+dist/
+*.egg-info/
+
+# VS Code
+.vscode/</code></pre>
+      </details>
+      <p>Mettilo in root e committalo subito all’inizio.</p>
+    </section>
+
+    <!-- 11 -->
+    <section id="p11" class="card">
+      <h2>11) Taggare le versioni</h2>
+      <pre><code class="shell">git tag -a v1.0.0 -m "Prima release"
+git push origin v1.0.0</code></pre>
+    </section>
+
+    <!-- 12 -->
+    <section id="p12" class="card">
+      <h2>12) Conflitti &amp; merge/rebase</h2>
+      <details open>
+        <summary>Quando vedi i marcatori</summary>
+        <pre><code><<<<<<< HEAD
+tuo codice
+=======
+codice da remote
+>>>>>>> origin/main</code></pre>
+        <p>Modifica, rimuovi i marcatori, <code>git add &lt;file&gt;</code>, poi completa:</p>
+        <ul>
+          <li>Merge: <code>git commit</code></li>
+          <li>Rebase: <code>git rebase --continue</code></li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- 13 -->
+    <section id="p13" class="card">
+      <h2>13) Esempio completo (progetto Python)</h2>
+      <pre><code class="shell">mkdir dog-rank-cli
+cd dog-rank-cli
+python -m venv .venv
+. .\.venv\Scripts\Activate.ps1
+pip install --upgrade pip
+pip freeze > requirements.txt
+
+echo "# Dog Rank CLI" &gt; README.md
+echo ".venv/" &gt; .gitignore
+echo 'print("Hello Dog!")' &gt; app.py
+
+git init
+git add .
+git commit -m "chore: bootstrap progetto + venv + app.py"
+git remote add origin https://github.com/&lt;user&gt;/dog-rank-cli.git
+git branch -M main
+git push -u origin main
+
+# modifica...
+git add app.py
+git commit -m "feat: aggiunge input nome cane"
+git push</code></pre>
+    </section>
+
+    <!-- 14 -->
+    <section id="p14" class="card">
+      <h2>14) Best practice</h2>
+      <ul>
+        <li>1 idea = 1 commit (messaggio chiaro).</li>
+        <li>Prima di lavorare: <code>git pull</code>.</li>
+        <li>Usa feature branch per modifiche non banali.</li>
+        <li>Non committare build, segreti, venv (usa <code>.gitignore</code>).</li>
+        <li>Messaggi in imperativo: <em>add, fix, update…</em></li>
+      </ul>
+    </section>
+
+    <!-- 15 -->
+    <section id="p15" class="card">
+      <h2>15) Cheatsheet lampo</h2>
+      <pre><code class="shell">git status
+git diff            # non staged
+git diff --staged   # staged
+git add . | &lt;file&gt;
+git commit -m "msg"
+git push / git pull / git fetch
+git branch
+git checkout -b nome-branch   # o: git switch -c nome-branch
+git merge nome-branch
+git log --oneline --graph --decorate --all
+git revert &lt;id&gt;
+git reset --soft/&lt;--hard&gt; &lt;id&gt;
+git stash / git stash pop
+git tag -a v1.0.0 -m "msg"; git push origin v1.0.0</code></pre>
+    </section>
+
+    <!-- Extra -->
+    <section id="extra" class="card">
+      <h2>Extra) Verifica rapida PATH/Git (PowerShell)</h2>
+      <pre><code class="shell">Get-Command git -All
+$Env:Path
+[Environment]::GetEnvironmentVariable("Path","User")
+[Environment]::GetEnvironmentVariable("Path","Machine")</code></pre>
+      <p>Se serve, imposta in VS Code: <em>Settings → Git: Path</em> → <code>C:\Program Files\Git\cmd\git.exe</code></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2025 — Guida pratica Git · Pensata per Diego 🐶</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
